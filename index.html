@@ -1,174 +1,88 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html>
 <head>
 <meta charset="utf-8">
-<!-- connect-src 沿用 default-src 'none'：瀏覽器會擋下這個網頁的 fetch、XHR 與 WebSocket 連線。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Mimir 文件加密轉 QR code</title>
+<meta name="robots" content="noindex">
+<title>–</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15152b);--ink:light-dark(#191938,#ececf8);--soft:light-dark(#5a5a7a,#b3b3d0);--line:light-dark(#d5d5e6,#3b3b62);--tint:light-dark(#ededf8,#22223f);--field:#262661;--hot:#ff6f52;--warn:light-dark(#a92d12,#ff9d87)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#222,#ddd);--line:light-dark(#c4c4c4,#4a4c50);--bad:#d33a2c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-h1{font-size:34px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
-h2{font-size:24px;line-height:1.3;margin:0 0 6px}
-p{margin:0 0 12px}
-main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height:100vh}
-#form{background:var(--field);color:#fff;padding:32px 28px;color-scheme:dark}
-#form>p{color:#d3d3f2}
-#out{padding:32px;max-width:1240px}
-fieldset{border:0;padding:0;margin:24px 0 0}
-legend,.lab{font-weight:700;padding:0;margin:0 0 6px;display:block}
-input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
-input[type=text],input[type=password],textarea,select{width:100%;min-height:44px;padding:9px 12px;border:1px solid #7d7dbd;border-radius:6px;background:#1a1a49;color:#fff}
-textarea{min-height:150px;resize:vertical;display:block}
-button{min-height:44px;padding:8px 16px;border:1px solid currentColor;border-radius:6px;background:transparent;cursor:pointer;font-weight:600}
-button:disabled{opacity:.45;cursor:not-allowed}
-button.go{background:var(--hot);border-color:var(--hot);color:#1d0b06}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#go{width:100%;min-height:54px;font-size:18px;margin-top:24px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row>input{flex:1 1 180px}
-.tabs{margin-bottom:10px}.tabs button{flex:1}
-.tabs button[aria-pressed=true]{background:#fff;color:var(--field);border-color:#fff}
-#drop{display:block;border:2px dashed #8f8fd0;border-radius:8px;padding:26px 16px;text-align:center;cursor:pointer;overflow-wrap:anywhere}
-#drop.over{background:#37378a}
-#drop:focus-within{outline:3px solid var(--hot);outline-offset:2px}
-#file{position:absolute;opacity:0;width:1px;height:1px}
-.hint{font-size:14px;color:#d3d3f2;margin:6px 0 0}
-.hint.bad{color:#ffb3a1}
-.opt{display:flex;gap:10px;padding:8px 0;cursor:pointer}.opt input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--hot)}
-.opt small{display:block;font-size:14px;color:#d3d3f2}
-#msg{margin-top:14px;min-height:1.6em;overflow-wrap:anywhere}
-progress{width:100%;accent-color:var(--hot)}
-#est{background:var(--tint);border-radius:10px;padding:22px 24px;margin-bottom:28px}
-#est b{font-size:52px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
-#est.heavy b{color:var(--warn)}
-.scale{display:grid;gap:10px;margin:14px 0 24px}
-.scale div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
-.scale i{display:block;height:26px;background:#5a5ac8;border-radius:3px}
-.scale .far i{background:var(--hot)}
-.scale span{grid-column:2;font-size:14px;color:var(--soft);margin-top:-6px}
-.soft{color:var(--soft)}
-#warn{border:2px solid var(--warn);color:var(--warn);border-radius:8px;padding:10px 14px;margin:0 0 16px}
-.bar{margin:14px 0 20px}.bar label{display:flex;align-items:center;gap:8px}
-#res select,#res input{background:var(--bg);color:var(--ink);border-color:var(--line);width:auto}
-#res #tag{width:220px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px}
-#grid button{padding:0;border:1px solid var(--line);background:#fff;color:#111;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 230px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px}
+form{max-width:480px;margin:0 auto;display:grid;gap:10px}
+input,textarea,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
+option{background:var(--bg)}
+textarea{height:140px;resize:vertical;display:block}
+button{cursor:pointer;display:grid;place-items:center}
+button:disabled,textarea:disabled{opacity:.4;cursor:default}
+.bad{border-color:var(--bad)!important;color:var(--bad)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center}
+.row button,.row select{width:56px;flex:none}
+.row #go{flex:1}
+#fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#n{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
+.over{background:light-dark(#eee,#2a2c30)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#res{margin-top:28px}
+#res .row{justify-content:center;margin-bottom:18px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+#grid button{display:block;padding:0;border:0;background:#fff;color:#111;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 180px}
+#grid.old{opacity:.2}
 svg.qr{display:block;width:100%;height:auto;background:#fff}
-#grid span{display:block;padding:4px 0 10px;font-size:17px;font-variant-numeric:tabular-nums}
+#grid span{display:block;padding:0 0 8px;font-size:14px}
 #show{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#fff;color:#111;color-scheme:light}
 #show[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 #stage{display:grid;place-items:center;overflow:hidden}
-#stage svg{width:min(100vw,calc(100dvh - 130px));height:auto}
-#ctl{padding:10px 16px 16px;justify-content:center}
-#ctl select{width:auto;background:#fff;color:#111}
-#pos{font-size:24px;font-weight:700;min-width:5em;text-align:center;font-variant-numeric:tabular-nums}
+#stage svg{width:min(100vw,calc(100dvh - 90px));height:auto}
+#ctl{gap:6px;padding:10px 8px 16px;justify-content:center}
+#ctl button{width:44px;padding:8px}
+#pos{min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums}
 #paper{display:none}
-@media(max-width:860px){main{display:block}#form,#out{padding:24px 16px}h1{font-size:30px}}
 @media print{
  @page{size:A4 portrait;margin:10mm}
  :root{color-scheme:light}
  body{background:#fff;color:#000}
  main,#show{display:none!important}
  #paper{display:block}
- .sheet{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));align-content:start;justify-items:center;gap:var(--g) 0;height:272mm;break-after:page;overflow:hidden}
+ .sheet{display:grid;grid-template-columns:1fr 1fr;align-content:start;justify-items:center;gap:6mm 0;height:272mm;break-after:page;overflow:hidden}
  .sheet:last-child{break-after:auto}
- .sheet div{width:var(--w);text-align:center;font-size:10pt;line-height:1.25;break-inside:avoid}
- .sheet b{font-size:13pt}
+ .sheet div{width:76mm;text-align:center;font-size:10pt;line-height:1.25}
 }
 </style>
 </head>
 <body>
 <main>
 <form id="form" autocomplete="off">
-  <h1>把文件加密，<br>變成一疊 QR code</h1>
-  <p>加密全在這個瀏覽器裡完成，文件和金鑰都不會上傳。斷網也能用。</p>
-
-  <fieldset>
-    <legend>文件</legend>
-    <div class="row tabs">
-      <button type="button" id="t-file" aria-pressed="true">選擇檔案</button>
-      <button type="button" id="t-text" aria-pressed="false">貼上文字</button>
-    </div>
-    <div id="p-file">
-      <label id="drop"><input type="file" id="file"><span id="fname">點這裡選檔案，或把檔案拖進來</span></label>
-    </div>
-    <div id="p-text" hidden>
-      <textarea id="text" aria-label="文件內容" placeholder="在這裡貼上文字"></textarea>
-      <label class="lab" for="name" style="margin-top:10px">還原後的檔名</label>
-      <input type="text" id="name" value="document.txt">
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>金鑰</legend>
-    <div class="row">
-      <input type="password" id="key" aria-label="金鑰" placeholder="輸入金鑰" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-      <button type="button" id="eye" aria-pressed="false">顯示</button>
-    </div>
-    <input type="password" id="key2" aria-label="再輸入一次金鑰" placeholder="再輸入一次" autocomplete="new-password" autocapitalize="off" spellcheck="false" style="margin-top:8px">
-    <div class="row" style="margin-top:8px"><button type="button" id="rand">隨機產生一組</button><button type="button" id="copy">複製金鑰</button></div>
-    <p class="hint" id="khint"></p>
-  </fieldset>
-
-  <fieldset id="dens">
-    <legend>每張的資料量</legend>
-    <label class="opt"><input type="radio" name="d" value="300"><span>好掃，張數較多<small>每張 300 位元組。適合較舊的手機或印得較小</small></span></label>
-    <label class="opt"><input type="radio" name="d" value="450" checked><span>標準<small>每張 450 位元組</small></span></label>
-    <label class="opt"><input type="radio" name="d" value="900"><span>密集，張數較少<small>每張 900 位元組。需要對焦好的鏡頭與清楚的列印</small></span></label>
-  </fieldset>
-
-  <button class="go" id="go">加密並產生 QR code</button>
-  <div id="msg" role="status"></div>
-  <progress id="prog" max="1" value="0" hidden></progress>
+  <textarea id="text" aria-label="1" spellcheck="false"></textarea>
+  <div class="row"><button type="button" id="add" aria-label="2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="fname"></span><button type="button" id="del" aria-label="3" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <input type="file" id="file" hidden>
+  <input type="password" id="key" aria-label="4" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+  <input type="password" id="key2" aria-label="5" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+  <div class="row"><select id="d" aria-label="6"><option value="300">1</option><option value="450" selected>2</option><option value="900">3</option></select><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
 </form>
-
-<section id="out">
-  <div id="est" aria-live="polite">
-    <span id="e1">預估張數</span><b id="e2">–</b><span id="e3">選好文件後，這裡會先算出需要幾張。</span>
+<section id="res" hidden>
+  <div class="row">
+    <button type="button" id="b-print" aria-label="8"><svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 18H4V9h16v9h-3M7 14h10v7H7z"/></svg></button>
+    <button type="button" id="b-zip" aria-label="9"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+    <button type="button" id="b-show" aria-label="10"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
   </div>
-
-  <div id="about">
-    <h2>多大的文件還實用？</h2>
-    <p class="soft" id="scap"></p>
-    <div class="scale" id="scale"></div>
-    <p>大小以壓縮後計算。純文字通常能縮小不少，但 PDF、Word 檔、照片和 ZIP 本身已經壓縮過，幾乎不會再變小。</p>
-    <p class="soft">掃描時間是假設每張約 2 秒的估計，尚未用實際手機量過。</p>
-  </div>
-
-  <div id="res" hidden>
-    <h2 id="rh"></h2>
-    <p class="soft" id="rs"></p>
-    <p id="warn" hidden>文件、金鑰或設定已經改過，下面仍是先前產生的 QR code。要套用新內容，請重新產生。</p>
-    <div class="row bar">
-      <button type="button" class="go" id="b-print">列印全部</button>
-      <button type="button" id="b-zip">下載全部（ZIP）</button>
-      <button type="button" id="b-show">全螢幕輪播</button>
-    </div>
-    <div class="row bar">
-      <label>A4 每頁 <select id="per"><option value="1">1 張</option><option value="2">2 張</option><option value="6" selected>6 張</option><option value="12">12 張</option></select></label>
-      <label>印上標籤 <input type="text" id="tag" maxlength="40" placeholder="選填，不會加密"></label>
-    </div>
-    <div id="grid"></div>
-  </div>
+  <div id="grid"></div>
 </section>
 </main>
-
-<dialog id="show" aria-label="QR code 輪播">
+<dialog id="show" aria-label="11">
   <div id="stage"></div>
   <div id="ctl" class="row">
-    <button type="button" id="s-prev">上一張</button><span id="pos"></span><button type="button" id="s-next">下一張</button>
-    <button type="button" id="s-play">自動播放</button>
-    <select id="s-sec" aria-label="每張停留時間"><option value="700">0.7 秒</option><option value="1200">1.2 秒</option><option value="2000" selected>2 秒</option><option value="3500">3.5 秒</option></select>
-    <button type="button" id="s-png">下載這張</button><button type="button" id="s-x">關閉</button>
+    <button type="button" id="s-prev" aria-label="12"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pos"></span><button type="button" id="s-next" aria-label="13"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" id="s-play" aria-label="14"><svg class="i" viewBox="0 0 24 24"><path id="s-icon" d="M7 4l13 8-13 8z"/></svg></button>
+    <button type="button" id="s-png" aria-label="15"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" id="s-x" aria-label="16"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </dialog>
 <div id="paper"></div>
-
 <script>
 //---------------------------------------------------------------------
 //
@@ -2474,15 +2388,13 @@ var qrcode = function() {
 'use strict';
 const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
 const MAGIC='MIMIR1', ITER=600000, SALT=16, IV=12, TAG=16;
-const MANY=100, MAX_CODES=1000, MAX_FILE=20*1024*1024, QUIET=4, ECC='M';
+const MAX_CODES=1000, MAX_FILE=20*1024*1024, QUIET=4, ECC='M';
 
-/* ---------- 格式：還原 app 必須照這裡實作 ---------- */
 const join=parts=>{const o=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let i=0;for(const p of parts){o.set(p,i);i+=p.length}return o};
 const pipe=async(bytes,stream)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 const b64=u=>{let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 
-// 內層：4 位元組 big-endian 檔名長度 + UTF-8 檔名 + 檔案內容，再整個 gzip
 async function pack(name,data){
   const n=enc.encode(name), len=new Uint8Array(4);
   new DataView(len.buffer).setUint32(0,n.length);
@@ -2492,7 +2404,6 @@ async function unpack(gz){
   const p=await pipe(gz,new DecompressionStream('gzip')), n=new DataView(p.buffer).getUint32(0);
   return {name:dec.decode(p.subarray(4,4+n)),data:p.subarray(4+n)};
 }
-// 金鑰文字原樣轉 UTF-8：不去空白，也不做 Unicode 正規化
 async function derive(text,salt){
   const k=await crypto.subtle.importKey('raw',enc.encode(text),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -2506,7 +2417,6 @@ async function open(blob,text){
   const key=await derive(text,blob.subarray(0,SALT));
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(SALT,SALT+IV)},key,blob.subarray(SALT+IV)));
 }
-// 每張：MIMIR1|組別碼|第幾張|總張數|base64url。size 是 3 的倍數，所以切位元組或切 base64 結果相同
 function split(blob,size){
   const set=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const total=Math.ceil(blob.length/size);
@@ -2515,22 +2425,20 @@ function split(blob,size){
 const merge=texts=>join(texts.map(t=>unb64(t.split('|')[4])));
 const count=gz=>Math.ceil((gz+SALT+IV+TAG)/size());
 
-/* ---------- QR 圖形 ---------- */
 function matrix(text){
   const q=qrcode(0,ECC);q.addData(text,'Byte');q.make();
   const n=q.getModuleCount();let d='';
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x)){let w=1;while(x+w<n&&q.isDark(y,x+w))w++;d+=`M${x} ${y}h${w}v1h-${w}z`;x+=w}
   return {n,d};
 }
-const svg=c=>`<svg class="qr" viewBox="${-QUIET} ${-QUIET} ${c.n+2*QUIET} ${c.n+2*QUIET}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path d="${c.d}"/></svg>`;
+const svg=c=>`<svg class="qr" viewBox="${-QUIET} ${-QUIET} ${c.n+2*QUIET} ${c.n+2*QUIET}" shape-rendering="crispEdges"><path d="${c.d}"/></svg>`;
 function png(c){
   const k=8,s=(c.n+2*QUIET)*k,cv=document.createElement('canvas');cv.width=cv.height=s;
   const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,s,s);
   g.setTransform(k,0,0,k,QUIET*k,QUIET*k);g.fillStyle='#000';g.fill(new Path2D(c.d));
-  return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('無法產生 PNG')),'image/png'));
+  return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error()),'image/png'));
 }
 
-/* ---------- ZIP（只存不壓） ---------- */
 const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
 const crc=u=>{let c=-1;for(const b of u)c=CRC[(c^b)&255]^(c>>>8);return ~c>>>0};
 function zip(files){
@@ -2551,138 +2459,97 @@ function zip(files){
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
-/* ---------- 畫面 ---------- */
-let mode='file', file=null, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
-const size=()=>+document.querySelector('[name=d]:checked').value;
-const kb=n=>n<1024?`${n} 位元組`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
-const mins=n=>n*2<60?`約 ${Math.max(2,n*2)} 秒`:`約 ${Math.round(n/30)} 分鐘`;
-const say=(t,bad)=>{$('msg').textContent=t;$('msg').style.color=bad?'#ffb3a1':''};
+
+let file=null, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
+const size=()=>+$('d').value;
 const tick=()=>new Promise(r=>setTimeout(r));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-const pad=i=>String(i).padStart(String(res.codes.length).length,'0');
-const pngName=i=>`${MAGIC}_${res.set}_${pad(i+1)}-of-${res.codes.length}.png`;
-
+const bad=(id,on=true)=>$(id).classList.toggle('bad',on);
+const fail=()=>{$('n').textContent='×';bad('n')};
+const pngName=i=>`${res.set}_${String(i+1).padStart(String(res.codes.length).length,'0')}-${res.codes.length}.png`;
 function source(){
-  if(mode==='file')return file;
-  const v=$('text').value;return v?{name:$('name').value.trim()||'document.txt',data:enc.encode(v)}:null;
-}
-async function estimate(){
-  const id=++ticket, s=source();
-  const z=s?await pack(s.name,s.data):null;
-  if(id!==ticket)return;
-  gz=z;paint();
+  if(file)return file;
+  const v=$('text').value;return v?{name:'document.txt',data:enc.encode(v)}:null;
 }
 function paint(){
-  const s=source(), n=gz&&s?count(gz.length):0;
-  $('est').classList.toggle('heavy',n>MANY);
-  $('e2').textContent=n?`${n.toLocaleString()} 張`:'–';
-  $('e3').textContent=!n?'選好文件後，這裡會先算出需要幾張。':
-    `原始 ${kb(s.data.length)}，壓縮後 ${kb(gz.length)}。掃完${mins(n)}。`+
-    (n>MAX_CODES?`超過上限 ${MAX_CODES} 張，無法產生。請把文件拆開。`:n>MANY?'張數偏多，漏掃一張就無法還原，建議拆成幾份文件。':'');
-  const cap=c=>c*size()-SALT-IV-TAG;
-  $('scap').textContent=`依目前設定，每張裝 ${size()} 位元組。`;
-  $('scale').innerHTML=[[20,'輕鬆'],[50,'還可以'],[100,'實用上限'],[200,'不建議']].map(([c,t])=>`<div class="${c>MANY?'far':''}"><strong>${kb(cap(c))}</strong><i style="width:${c/2}%"></i><span>${c} 張，掃完${mins(c)}，${t}</span></div>`).join('');
+  const n=gz?count(gz.length):0;
+  $('n').textContent=n||'';bad('n',n>MAX_CODES);
 }
-function keyHint(){
-  const k=$('key').value,h=$('khint');let t='還原時要用同一組金鑰。忘記就無法救回文件。',bad=false;
-  if(k&&k!==k.trim()){t='金鑰開頭或結尾有空白，還原時也要一模一樣。';bad=true}
-  else if(k&&[...k].length<12){t='金鑰太短，拿到 QR code 的人可能猜得出來。建議至少 12 個字，或用隨機產生。';bad=true}
-  h.textContent=t;h.classList.toggle('bad',bad);$('copy').disabled=!k;
+async function estimate(){
+  const id=++ticket,s=source(),z=s?await pack(s.name,s.data):null;
+  if(id===ticket){gz=z;if(!busy)paint()}
 }
-const stale=()=>{if(res)$('warn').hidden=false};
-function setMode(m){mode=m;for(const x of['file','text']){$('t-'+x).setAttribute('aria-pressed',x===m);$('p-'+x).hidden=x!==m}stale();estimate()}
+const stale=()=>$('grid').classList.add('old');
+function put(f){
+  file=f;$('fname').textContent=f?f.name:'';$('del').hidden=!f;$('text').disabled=!!f;
+  bad('text',false);bad('add',false);stale();estimate();
+}
 async function take(f){
   if(!f)return;
-  if(f.size>MAX_FILE){say(`檔案 ${kb(f.size)} 太大，不適合轉成 QR code。`,true);return}
-  try{file={name:f.name,data:new Uint8Array(await f.arrayBuffer())}}catch{say('讀不到這個檔案，請重新選擇。',true);return}
-  $('fname').textContent=`${f.name}（${kb(f.size)}）`;say('');stale();estimate();
+  if(f.size>MAX_FILE)return bad('add');
+  try{put({name:f.name,data:new Uint8Array(await f.arrayBuffer())})}catch{bad('add')}
 }
-
 async function generate(){
   if(busy)return;
-  const s=source(), key=$('key').value, chunk=size();
-  if(!s)return say(mode==='file'?'請先選擇檔案。':'請先貼上文字。',true);
-  if(!key){$('key').focus();return say('請輸入金鑰。',true)}
-  if(key!==$('key2').value){$('key2').focus();return say('兩次輸入的金鑰不一樣。',true)}
+  const s=source(),key=$('key').value,chunk=size();
+  bad('text',!s);bad('key',!key);bad('key2',!key||key!==$('key2').value);
+  if(!s)return $('text').focus();
+  if(!key)return $('key').focus();
+  if(key!==$('key2').value)return $('key2').focus();
   busy=true;$('go').disabled=true;
   try{
-    say('正在加密…');await tick();
-    const z=await pack(s.name,s.data);
-    if(count(z.length)>MAX_CODES)throw new Error(`需要 ${count(z.length).toLocaleString()} 張，超過上限 ${MAX_CODES} 張。請把文件拆開。`);
-    const {set,texts}=split(await seal(z,key),chunk);
-    // 交付前先自我驗證：從 QR 文字重組、解密，逐位元組比對
-    const back=await unpack(await open(merge(texts),key));
-    if(back.name!==s.name||!same(back.data,s.data))throw new Error('自我驗證失敗，沒有產生 QR code。');
-    $('prog').hidden=false;
+    const z=await pack(s.name,s.data),total=Math.ceil((z.length+SALT+IV+TAG)/chunk);
+    $('n').textContent=total;bad('n',total>MAX_CODES);
+    if(total>MAX_CODES)return;
+    await tick();
+    const {set,texts}=split(await seal(z,key),chunk),back=await unpack(await open(merge(texts),key));
+    if(back.name!==s.name||!same(back.data,s.data))throw 0;
     const codes=[];
-    for(let i=0;i<texts.length;i++){codes.push(matrix(texts[i]));if(i%4===3){$('prog').value=i/texts.length;say(`正在產生 QR code ${i+1}/${texts.length}`);await tick()}}
+    for(let i=0;i<total;i++){codes.push(matrix(texts[i]));if(i%4===3){$('n').textContent=`${i+1}/${total}`;await tick()}}
     res={set,codes};
-    $('rh').textContent=`完成，共 ${codes.length} 張`;
-    $('rs').textContent=`組別碼 ${set}。已從 QR 內容重組並解密一次，結果與原檔相同。順序不拘，但每一張都要掃到，不同組別不能混用。`;
-    $('grid').innerHTML=codes.map((c,i)=>`<button type="button" data-i="${i}" aria-label="放大第 ${i+1} 張">${svg(c)}<span>${i+1}/${codes.length}</span></button>`).join('');
-    $('warn').hidden=true;$('about').hidden=true;$('res').hidden=false;say(`已產生 ${codes.length} 張 QR code。`);
-    $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
-  }catch(e){say(e.message||'產生失敗，請再試一次。',true)}
-  finally{busy=false;$('go').disabled=false;$('prog').hidden=true;$('prog').value=0}
+    $('grid').innerHTML=codes.map((c,i)=>`<button type="button" data-i="${i}">${svg(c)}<span>${i+1}/${total}</span></button>`).join('');
+    $('grid').classList.toggle('old',source()!==s&&!(source()&&same(source().data,s.data))||$('key').value!==key||size()!==chunk);
+    $('res').hidden=false;$('n').textContent=total;
+  }catch{fail()}
+  finally{busy=false;$('go').disabled=false}
 }
-
 function layout(){
-  const p=$('paper');p.replaceChildren();if(!res)return;
-  const per=+$('per').value,[c,w,g]={1:[1,'180mm','0'],2:[1,'122mm','6mm'],6:[2,'76mm','4mm'],12:[3,'54mm','3mm']}[per],tag=$('tag').value.trim(),n=res.codes.length;
-  for(let i=0;i<n;i+=per){
-    const s=document.createElement('div');s.className='sheet';s.style.cssText=`--c:${c};--w:${w};--g:${g}`;
-    s.innerHTML=res.codes.slice(i,i+per).map((q,j)=>`<div>${svg(q)}<b>${i+j+1}/${n}</b> ${res.set}<br><span></span></div>`).join('');
-    s.querySelectorAll('span').forEach(x=>x.textContent=tag);p.append(s);
-  }
+  const p=$('paper'),n=res?res.codes.length:0;let h='';
+  for(let i=0;i<n;i+=6)h+='<div class="sheet">'+res.codes.slice(i,i+6).map((q,j)=>`<div>${svg(q)}${i+j+1}/${n} ${res.set}</div>`).join('')+'</div>';
+  p.innerHTML=h;
 }
 async function zipAll(){
-  const b=$('b-zip'),label=b.textContent,r=res;b.disabled=true;
+  const r=res,b=$('b-zip');b.disabled=true;
   try{
     const files=[];
-    for(let i=0;i<r.codes.length;i++){files.push({name:pngName(i),data:new Uint8Array(await(await png(r.codes[i])).arrayBuffer())});b.textContent=`打包中 ${i+1}/${r.codes.length}`}
-    save(zip(files),`${MAGIC}_${r.set}.zip`);
-  }catch(e){say(e.message,true)}finally{b.textContent=label;b.disabled=false}
+    for(let i=0;i<r.codes.length;i++)files.push({name:pngName(i),data:new Uint8Array(await(await png(r.codes[i])).arrayBuffer())});
+    save(zip(files),`${r.set}.zip`);
+  }catch{fail()}finally{b.disabled=false}
 }
-
 function go(i){const n=res.codes.length;cur=(i+n)%n;$('stage').innerHTML=svg(res.codes[cur]);$('pos').textContent=`${cur+1}/${n}`}
-function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),+$('s-sec').value):0;$('s-play').textContent=on?'暫停':'自動播放'}
+function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),2000):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
 async function show(i){go(i);$('show').showModal();try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 
-$('t-file').onclick=()=>setMode('file');$('t-text').onclick=()=>setMode('text');
+$('add').onclick=()=>$('file').click();$('del').onclick=()=>put(null);
 $('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
-for(const ev of['dragenter','dragover'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')});
-for(const ev of['dragleave','drop'])$('drop').addEventListener(ev,()=>$('drop').classList.remove('over'));
-// 整頁都攔下拖放，免得瀏覽器離開本頁去開檔案
-addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files[0];if(f){if(mode!=='file')setMode('file');take(f)}});
-let wait;for(const id of['text','name'])$(id).oninput=()=>{stale();clearTimeout(wait);wait=setTimeout(estimate,250)};
-$('key').oninput=()=>{keyHint();stale()};
-const reveal=on=>{for(const id of['key','key2'])$(id).type=on?'text':'password';$('eye').textContent=on?'隱藏':'顯示';$('eye').setAttribute('aria-pressed',on)};
-$('eye').onclick=()=>reveal($('key').type==='password');
-$('rand').onclick=()=>{
-  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 個不易看錯的字元，20 個字 = 100 位元
-  const v=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>A[b&31]).join('').match(/.{4}/g).join('-');
-  $('key').value=$('key2').value=v;reveal(true);keyHint();stale();$('khint').textContent='連字號也是金鑰的一部分。請先存到安全的地方，再產生 QR code。';
-};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('key').value);say('已複製金鑰。')}catch{reveal(true);$('key').select();say('無法自動複製，請手動複製。',true)}};
-$('dens').onchange=()=>{stale();paint()};
+addEventListener('dragover',e=>{e.preventDefault();$('text').classList.add('over')});
+addEventListener('dragleave',()=>$('text').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('text').classList.remove('over');take(e.dataTransfer?.files[0])});
+let wait;$('text').oninput=()=>{bad('text',false);stale();clearTimeout(wait);wait=setTimeout(estimate,250)};
+$('key').oninput=()=>{bad('key',false);stale()};$('key2').oninput=()=>bad('key2',false);
+$('d').onchange=()=>{stale();paint()};
 $('form').onsubmit=e=>{e.preventDefault();generate()};
 $('b-print').onclick=()=>{layout();window.print()};
 addEventListener('beforeprint',layout);
 $('b-zip').onclick=zipAll;$('b-show').onclick=()=>show(0);
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
 $('s-prev').onclick=()=>{play(false);go(cur-1)};$('s-next').onclick=()=>{play(false);go(cur+1)};
-$('s-play').onclick=()=>play(!timer);$('s-sec').onchange=()=>timer&&play(true);
+$('s-play').onclick=()=>play(!timer);
 $('s-png').onclick=async()=>{const i=cur;save(await png(res.codes[i]),pngName(i))};
 $('s-x').onclick=()=>$('show').close();
 $('show').onclose=()=>{play(false);lock?.release();lock=null};
-$('show').onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')$('s-next').click();if(e.key==='ArrowLeft')$('s-prev').click()};
-
-keyHint();paint();
-if(!globalThis.crypto?.subtle||!globalThis.CompressionStream){
-  $('go').disabled=true;
-  say(crypto?.subtle?'這個瀏覽器太舊，不支援壓縮功能。請更新瀏覽器。':'瀏覽器沒有開放加密功能。請用 https 網址，或直接開啟下載的檔案。',true);
-}
+$('show').onkeydown=e=>{if(e.key==='ArrowRight')$('s-next').click();if(e.key==='ArrowLeft')$('s-prev').click()};
+if(!globalThis.crypto?.subtle||!globalThis.CompressionStream){$('go').disabled=true;fail()}
 }
 </script>
 </body>
