@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:960px;margin:0 auto;padding:24px 16px}
 form{max-width:480px;margin:0 auto;display:grid;gap:10px}
-input,textarea,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
+input:not([type=checkbox]),textarea,select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
 option{background:var(--bg)}
 textarea{height:140px;resize:vertical;display:block}
 button{cursor:pointer;display:grid;place-items:center}
@@ -24,6 +24,7 @@ button:disabled,textarea:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:10px;align-items:center}
 .row button,.row select{width:56px;flex:none}
 .row #go{flex:1}
+#x{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
 #fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #n{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
 .over{background:light-dark(#eee,#2a2c30)}
@@ -63,7 +64,7 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
   <input type="file" id="file" hidden>
   <input type="password" id="key" aria-label="4" autocomplete="new-password" autocapitalize="off" spellcheck="false">
   <input type="password" id="key2" aria-label="5" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-  <div class="row"><select id="d" aria-label="6"><option value="300">1</option><option value="450" selected>2</option><option value="900">3</option></select><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
+  <div class="row"><select id="d" aria-label="6"><option value="300">1</option><option value="450" selected>2</option><option value="900">3</option></select><input type="checkbox" id="x" aria-label="17"><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
 </form>
 <section id="res" hidden>
   <div class="row">
@@ -2422,6 +2423,21 @@ function split(blob,size){
   const total=Math.ceil(blob.length/size);
   return {set,texts:Array.from({length:total},(_,i)=>[MAGIC,set,i+1,total,b64(blob.subarray(i*size,(i+1)*size))].join('|'))};
 }
+const extra=k=>$('x').checked?Math.ceil(k/10):0;
+function spare(blob,size,set,m){
+  if(!m)return [];
+  const k=Math.ceil(blob.length/size),w=size/2,exp=new Uint16Array(131070),log=new Uint16Array(65536);
+  for(let i=0,v=1;i<65535;i++){exp[i]=exp[i+65535]=v;log[v]=i;v<<=1;if(v&65536)v^=0x1100B}
+  const pad=new Uint8Array(k*size);pad.set(blob);
+  const src=new DataView(pad.buffer),word=new Uint16Array(k*w);
+  for(let i=0;i<word.length;i++)word[i]=src.getUint16(i*2);
+  return Array.from({length:m},(_,j)=>{
+    const sum=new Uint16Array(w);
+    for(let i=0;i<k;i++){const c=65535-log[(32768+j)^i];for(let t=0,o=i*w;t<w;t++){const v=word[o+t];if(v)sum[t]^=exp[c+log[v]]}}
+    const out=new DataView(new ArrayBuffer(size));sum.forEach((v,t)=>out.setUint16(t*2,v));
+    return [MAGIC+'P',set,j+1,m,k,blob.length,b64(new Uint8Array(out.buffer))].join('|');
+  });
+}
 const merge=texts=>join(texts.map(t=>unb64(t.split('|')[4])));
 const count=gz=>Math.ceil((gz+SALT+IV+TAG)/size());
 
@@ -2466,14 +2482,16 @@ const tick=()=>new Promise(r=>setTimeout(r));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const bad=(id,on=true)=>$(id).classList.toggle('bad',on);
 const fail=()=>{$('n').textContent='×';bad('n')};
-const pngName=i=>`${res.set}_${String(i+1).padStart(String(res.codes.length).length,'0')}-${res.codes.length}.png`;
+const label=(i,k=res.total,m=res.codes.length-k)=>i<k?`${i+1}/${k}`:`+${i-k+1}/${m}`;
+const pngName=i=>{const k=res.total,m=res.codes.length-k,f=(a,b)=>`${String(a).padStart(String(b).length,'0')}-${b}`;return `${res.set}_${i<k?f(i+1,k):'x'+f(i-k+1,m)}.png`};
+const sum=k=>extra(k)?`${k}+${extra(k)}`:k;
 function source(){
   if(file)return file;
   const v=$('text').value;return v?{name:'document.txt',data:enc.encode(v)}:null;
 }
 function paint(){
   const n=gz?count(gz.length):0;
-  $('n').textContent=n||'';bad('n',n>MAX_CODES);
+  $('n').textContent=n?sum(n):'';bad('n',n+extra(n)>MAX_CODES);
 }
 async function estimate(){
   const id=++ticket,s=source(),z=s?await pack(s.name,s.data):null;
@@ -2491,31 +2509,32 @@ async function take(f){
 }
 async function generate(){
   if(busy)return;
-  const s=source(),key=$('key').value,chunk=size();
+  const s=source(),key=$('key').value,chunk=size(),plus=$('x').checked;
   bad('text',!s);bad('key',!key);bad('key2',!key||key!==$('key2').value);
   if(!s)return $('text').focus();
   if(!key)return $('key').focus();
   if(key!==$('key2').value)return $('key2').focus();
   busy=true;$('go').disabled=true;
   try{
-    const z=await pack(s.name,s.data),total=Math.ceil((z.length+SALT+IV+TAG)/chunk);
-    $('n').textContent=total;bad('n',total>MAX_CODES);
-    if(total>MAX_CODES)return;
+    const z=await pack(s.name,s.data),total=Math.ceil((z.length+SALT+IV+TAG)/chunk),more=extra(total),all=total+more,shown=sum(total);
+    $('n').textContent=shown;bad('n',all>MAX_CODES);
+    if(all>MAX_CODES)return;
     await tick();
-    const {set,texts}=split(await seal(z,key),chunk),back=await unpack(await open(merge(texts),key));
+    const blob=await seal(z,key),{set,texts}=split(blob,chunk),back=await unpack(await open(merge(texts),key));
     if(back.name!==s.name||!same(back.data,s.data))throw 0;
+    texts.push(...spare(blob,chunk,set,more));
     const codes=[];
-    for(let i=0;i<total;i++){codes.push(matrix(texts[i]));if(i%4===3){$('n').textContent=`${i+1}/${total}`;await tick()}}
-    res={set,codes};
-    $('grid').innerHTML=codes.map((c,i)=>`<button type="button" data-i="${i}">${svg(c)}<span>${i+1}/${total}</span></button>`).join('');
-    $('grid').classList.toggle('old',source()!==s&&!(source()&&same(source().data,s.data))||$('key').value!==key||size()!==chunk);
-    $('res').hidden=false;$('n').textContent=total;
+    for(let i=0;i<all;i++){codes.push(matrix(texts[i]));if(i%4===3){$('n').textContent=`${i+1}/${all}`;await tick()}}
+    res={set,codes,total};
+    $('grid').innerHTML=codes.map((c,i)=>`<button type="button" data-i="${i}">${svg(c)}<span>${label(i)}</span></button>`).join('');
+    $('grid').classList.toggle('old',source()!==s&&!(source()&&same(source().data,s.data))||$('key').value!==key||size()!==chunk||$('x').checked!==plus);
+    $('res').hidden=false;$('n').textContent=shown;
   }catch{fail()}
   finally{busy=false;$('go').disabled=false}
 }
 function layout(){
   const p=$('paper'),n=res?res.codes.length:0;let h='';
-  for(let i=0;i<n;i+=6)h+='<div class="sheet">'+res.codes.slice(i,i+6).map((q,j)=>`<div>${svg(q)}${i+j+1}/${n} ${res.set}</div>`).join('')+'</div>';
+  for(let i=0;i<n;i+=6)h+='<div class="sheet">'+res.codes.slice(i,i+6).map((q,j)=>`<div>${svg(q)}${label(i+j)} ${res.set}</div>`).join('')+'</div>';
   p.innerHTML=h;
 }
 async function zipAll(){
@@ -2526,7 +2545,7 @@ async function zipAll(){
     save(zip(files),`${r.set}.zip`);
   }catch{fail()}finally{b.disabled=false}
 }
-function go(i){const n=res.codes.length;cur=(i+n)%n;$('stage').innerHTML=svg(res.codes[cur]);$('pos').textContent=`${cur+1}/${n}`}
+function go(i){const n=res.codes.length;cur=(i+n)%n;$('stage').innerHTML=svg(res.codes[cur]);$('pos').textContent=label(cur)}
 function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),2000):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
 async function show(i){go(i);$('show').showModal();try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 
@@ -2537,7 +2556,7 @@ addEventListener('dragleave',()=>$('text').classList.remove('over'));
 addEventListener('drop',e=>{e.preventDefault();$('text').classList.remove('over');take(e.dataTransfer?.files[0])});
 let wait;$('text').oninput=()=>{bad('text',false);stale();clearTimeout(wait);wait=setTimeout(estimate,250)};
 $('key').oninput=()=>{bad('key',false);stale()};$('key2').oninput=()=>bad('key2',false);
-$('d').onchange=()=>{stale();paint()};
+$('d').onchange=$('x').onchange=()=>{stale();paint()};
 $('form').onsubmit=e=>{e.preventDefault();generate()};
 $('b-print').onclick=()=>{layout();window.print()};
 addEventListener('beforeprint',layout);
