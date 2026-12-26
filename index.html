@@ -26,6 +26,11 @@ button:disabled,textarea:disabled{opacity:.4;cursor:default}
 .row #go{flex:1}
 #x{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
 #fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#omit{display:flex;flex-wrap:wrap;gap:4px 16px;max-height:220px;overflow:auto;font-size:14px}
+#omit label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;overflow-wrap:anywhere}
+#omit input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
+#omit input:not(:checked)+span{text-decoration:line-through;opacity:.6}
+#omit .bad{flex-basis:100%;overflow-wrap:anywhere}
 #n{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
 .over{background:light-dark(#eee,#2a2c30)}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -60,8 +65,9 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
 <main>
 <form id="form" autocomplete="off">
   <textarea id="text" aria-label="1" spellcheck="false"></textarea>
-  <div class="row"><button type="button" id="add" aria-label="2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="fname"></span><button type="button" id="del" aria-label="3" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <input type="file" id="file" hidden>
+  <div class="row"><button type="button" id="add" aria-label="2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="addd" aria-label="18"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v10H3z"/></svg></button><span id="fname"></span><button type="button" id="del" aria-label="3" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <input type="file" id="file" hidden><input type="file" id="dir" webkitdirectory hidden>
+  <div id="omit" hidden></div>
   <input type="password" id="key" aria-label="4" autocomplete="new-password" autocapitalize="off" spellcheck="false">
   <input type="password" id="key2" aria-label="5" autocomplete="new-password" autocapitalize="off" spellcheck="false">
   <div class="row"><select id="d" aria-label="6"><option value="300">1</option><option value="450" selected>2</option><option value="900">3</option></select><input type="checkbox" id="x" aria-label="17"><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
@@ -2457,8 +2463,8 @@ function png(c){
 
 const CRC=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
 const crc=u=>{let c=-1;for(const b of u)c=CRC[(c^b)&255]^(c>>>8);return ~c>>>0};
-function zip(files){
-  const t=new Date(), time=t.getHours()<<11|t.getMinutes()<<5|t.getSeconds()>>1, date=(t.getFullYear()-1980)<<9|(t.getMonth()+1)<<5|t.getDate();
+function zip(files,t=new Date(),note=''){
+  const time=t.getHours()<<11|t.getMinutes()<<5|t.getSeconds()>>1, date=(t.getFullYear()-1980)<<9|(t.getMonth()+1)<<5|t.getDate();
   const body=[],dir=[];let off=0,dlen=0;
   for(const f of files){
     const n=enc.encode(f.name),sum=crc(f.data);
@@ -2470,13 +2476,13 @@ function zip(files){
     body.push(mk(false),n,f.data);dir.push(mk(true),n);
     off+=30+n.length+f.data.length;dlen+=46+n.length;
   }
-  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dlen,true);e.setUint32(16,off,true);
-  return new Blob([...body,...dir,new Uint8Array(e.buffer)],{type:'application/zip'});
+  const e=new DataView(new ArrayBuffer(22));e.setUint16(20,note.length,true);e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dlen,true);e.setUint32(16,off,true);
+  return new Blob([...body,...dir,new Uint8Array(e.buffer),enc.encode(note)],{type:'application/zip'});
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
 
-let file=null, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
+let file=null, tree=null, load=0, loading=false, dead=false, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
 const size=()=>+$('d').value;
 const tick=()=>new Promise(r=>setTimeout(r));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -2497,6 +2503,7 @@ async function estimate(){
   const id=++ticket,s=source(),z=s?await pack(s.name,s.data):null;
   if(id===ticket){gz=z;if(!busy)paint()}
 }
+const gate=()=>{$('go').disabled=busy||loading||dead};
 const stale=()=>$('grid').classList.add('old');
 function put(f){
   file=f;$('fname').textContent=f?f.name:'';$('del').hidden=!f;$('text').disabled=!!f;
@@ -2504,17 +2511,99 @@ function put(f){
 }
 async function take(f){
   if(!f)return;
+  drop();
   if(f.size>MAX_FILE)return bad('add');
   try{put({name:f.name,data:new Uint8Array(await f.arrayBuffer())})}catch{bad('add')}
 }
+const NOTE='MIMIRDIR1';
+const ALWAYS=new Set(['.git','.svn','.hg','node_modules','bower_components','__pycache__','.pytest_cache','.mypy_cache','.ruff_cache','.tox','.venv','venv','.gradle','.next','.nuxt','.parcel-cache','.turbo','.dart_tool','.vs','DerivedData']);
+const MADE=[[/^(build|dist|out|target)$/,/^(package\.json|build\.gradle(\.kts)?|settings\.gradle(\.kts)?|pom\.xml|Cargo\.toml|CMakeLists\.txt|pyproject\.toml|setup\.py|pubspec\.yaml)$/],[/^(bin|obj)$/,/\.(cs|fs|vb)proj$/]];
+const JUNK=[[/^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i,m=>m],[/\.(pyc|pyo|class|o)$/i,m=>'*'+m.toLowerCase()]];
+const human=n=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+function group(path,peers){
+  const s=path.split('/');
+  for(let i=1;i<s.length-1;i++){
+    if(ALWAYS.has(s[i]))return s[i];
+    const near=peers.get(s.slice(0,i).join('/'))||[];
+    if(MADE.some(([d,m])=>d.test(s[i])&&near.some(n=>m.test(n))))return s[i];
+  }
+  for(const[re,f]of JUNK){const m=re.exec(s[s.length-1]);if(m)return f(m[0])}
+  return '';
+}
+function clashes(paths){
+  const seen=new Map(),out=[];
+  for(const p of paths){
+    if(/[\\:*?"<>|\x00-\x1f\x7f]/.test(p)||p.split('/').some(x=>!x||x==='.'||x==='..'))out.push(p);
+    const s=p.split('/');
+    for(let i=1;i<=s.length;i++){const a=s.slice(0,i).join('/'),k=a.normalize('NFC').toLowerCase();if(!seen.has(k))seen.set(k,a);else if(seen.get(k)!==a){out.push(a);seen.set(k,a)}}
+  }
+  return [...new Set(out)];
+}
+function drop(){load++;tree=null;loading=false;gate();$('omit').hidden=true;$('omit').replaceChildren();bad('addd',false)}
+function takeTree(list){
+  drop();
+  const peers=new Map();
+  for(const {path} of list){const i=path.lastIndexOf('/'),d=path.slice(0,i);if(!peers.has(d))peers.set(d,[]);peers.get(d).push(path.slice(i+1))}
+  tree={name:list[0].path.split('/')[0],keep:new Set(),list:list.map(x=>({...x,g:group(x.path,peers)}))};
+  bundle();
+}
+function chips(warn){
+  const sums=new Map(),box=$('omit');
+  for(const {g,file} of tree.list)if(g)sums.set(g,(sums.get(g)||0)+file.size);
+  box.replaceChildren(...[...sums].map(([g,n])=>{
+    const l=document.createElement('label'),c=document.createElement('input'),t=document.createElement('span');
+    c.type='checkbox';c.dataset.g=g;c.checked=tree.keep.has(g);t.textContent=`${g} ${human(n)}`;l.append(c,t);return l;
+  }),...warn.slice(0,20).map(p=>{const d=document.createElement('div');d.className='bad';d.textContent=p;return d}));
+  box.hidden=!box.childNodes.length;
+}
+async function bundle(){
+  const id=++load,t=tree,use=t.list.filter(x=>!x.g||t.keep.has(x.g));
+  use.sort((a,b)=>{const e=p=>/\.([^./]+)$/.exec(p)?.[1]||'',x=e(a.path),y=e(b.path);return x<y?-1:x>y?1:a.path<b.path?-1:1});
+  bad('addd',false);put(null);chips(clashes(use.map(x=>x.path)));
+  $('fname').textContent=`${t.name}/ ${use.length}`;$('del').hidden=false;$('text').disabled=true;
+  loading=true;gate();
+  let ok=use.length>0&&use.length<65535&&use.reduce((n,x)=>n+x.file.size,0)<=MAX_FILE,made=null;
+  try{
+    if(ok){
+      const files=[];
+      for(let i=0;i<use.length;i+=64){files.push(...await Promise.all(use.slice(i,i+64).map(async x=>({name:x.path,data:new Uint8Array(await x.file.arrayBuffer())}))));if(id!==load)return}
+      const when=new Date(Math.max(315619200000,...[use.reduce((n,x)=>Math.max(n,x.file.lastModified),0)]));
+      made={name:t.name+'.zip',data:new Uint8Array(await zip(files,when,NOTE).arrayBuffer())};
+    }
+  }catch{ok=false}
+  if(id!==load)return;
+  loading=false;gate();
+  if(ok){put(made);$('fname').textContent=`${t.name}/ ${use.length}`}else bad('addd');
+}
+async function walk(entry,handle){
+  drop();put(null);const id=load,list=[];loading=true;gate();
+  const get=(o,m)=>new Promise((ok,no)=>o[m](ok,no));
+  const go=async(d,at)=>{
+    if(d.values){
+      for await(const e of d.values()){
+        if(id!==load)return;
+        if(e.kind==='directory')await go(e,`${at}/${e.name}`);else list.push({path:`${at}/${e.name}`,file:await e.getFile()});
+      }
+      return;
+    }
+    const r=d.createReader();
+    for(let l;(l=await get(r,'readEntries')).length;)for(const e of l){
+      if(id!==load)return;
+      if(e.isDirectory)await go(e,`${at}/${e.name}`);else list.push({path:`${at}/${e.name}`,file:await get(e,'file')});
+    }
+  };
+  try{const root=await handle?.catch(()=>null)||entry;await go(root,root.name)}catch{if(id===load){drop();bad('addd')}return}
+  if(id!==load)return;
+  if(list.length)takeTree(list);else{drop();bad('addd')}
+}
 async function generate(){
-  if(busy)return;
+  if(busy||loading)return;
   const s=source(),key=$('key').value,chunk=size(),plus=$('x').checked;
   bad('text',!s);bad('key',!key);bad('key2',!key||key!==$('key2').value);
   if(!s)return $('text').focus();
   if(!key)return $('key').focus();
   if(key!==$('key2').value)return $('key2').focus();
-  busy=true;$('go').disabled=true;
+  busy=true;gate();
   try{
     const z=await pack(s.name,s.data),total=Math.ceil((z.length+SALT+IV+TAG)/chunk),more=extra(total),all=total+more,shown=sum(total);
     $('n').textContent=shown;bad('n',all>MAX_CODES);
@@ -2530,7 +2619,7 @@ async function generate(){
     $('grid').classList.toggle('old',source()!==s&&!(source()&&same(source().data,s.data))||$('key').value!==key||size()!==chunk||$('x').checked!==plus);
     $('res').hidden=false;$('n').textContent=shown;
   }catch{fail()}
-  finally{busy=false;$('go').disabled=false}
+  finally{busy=false;gate()}
 }
 function layout(){
   const p=$('paper'),n=res?res.codes.length:0;let h='';
@@ -2549,11 +2638,18 @@ function go(i){const n=res.codes.length;cur=(i+n)%n;$('stage').innerHTML=svg(res
 function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),2000):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
 async function show(i){go(i);$('show').showModal();try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 
-$('add').onclick=()=>$('file').click();$('del').onclick=()=>put(null);
+$('add').onclick=()=>$('file').click();$('del').onclick=()=>{drop();put(null)};$('addd').onclick=()=>$('dir').click();
 $('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+$('dir').onchange=e=>{const l=[...e.target.files].map(f=>({path:f.webkitRelativePath,file:f}));e.target.value='';if(l.length)takeTree(l)};
+$('omit').onchange=e=>{const g=e.target.dataset.g;tree.keep[e.target.checked?'add':'delete'](g);bundle()};
 addEventListener('dragover',e=>{e.preventDefault();$('text').classList.add('over')});
 addEventListener('dragleave',()=>$('text').classList.remove('over'));
-addEventListener('drop',e=>{e.preventDefault();$('text').classList.remove('over');take(e.dataTransfer?.files[0])});
+addEventListener('drop',e=>{e.preventDefault();$('text').classList.remove('over');
+  const items=[...e.dataTransfer?.items||[]].filter(i=>i.kind==='file');
+  if(items.length>1)return bad('add');
+  const entry=items[0]?.webkitGetAsEntry?.();
+  if(entry?.isDirectory)walk(entry,items[0].getAsFileSystemHandle?.());else take(e.dataTransfer?.files[0]);
+});
 let wait;$('text').oninput=()=>{bad('text',false);stale();clearTimeout(wait);wait=setTimeout(estimate,250)};
 $('key').oninput=()=>{bad('key',false);stale()};$('key2').oninput=()=>bad('key2',false);
 $('d').onchange=$('x').onchange=()=>{stale();paint()};
@@ -2568,7 +2664,7 @@ $('s-png').onclick=async()=>{const i=cur;save(await png(res.codes[i]),pngName(i)
 $('s-x').onclick=()=>$('show').close();
 $('show').onclose=()=>{play(false);lock?.release();lock=null};
 $('show').onkeydown=e=>{if(e.key==='ArrowRight')$('s-next').click();if(e.key==='ArrowLeft')$('s-prev').click()};
-if(!globalThis.crypto?.subtle||!globalThis.CompressionStream){$('go').disabled=true;fail()}
+if(!globalThis.crypto?.subtle||!globalThis.CompressionStream){dead=true;gate();fail()}
 }
 </script>
 </body>
