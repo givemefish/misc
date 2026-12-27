@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -41,13 +41,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #grid.old{opacity:.2}
 svg.qr{display:block;width:100%;height:auto;background:#fff}
 #grid span{display:block;padding:0 0 8px;font-size:14px}
-#show{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#fff;color:#111;color-scheme:light}
-#show[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
-#stage{display:grid;place-items:center;overflow:hidden}
-#stage svg{width:min(100vw,calc(100dvh - 90px));height:auto}
-#ctl{gap:6px;padding:10px 8px 16px;justify-content:center}
-#ctl button{width:44px;padding:8px}
-#pos{min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums}
+#show{position:fixed;inset:0;background:#fff;color:#111;color-scheme:light}
+#cv{position:absolute;display:block}
+#ctl{position:absolute;left:12px;bottom:12px;width:104px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ctl button,#ctl select{width:48px;padding:8px}#ctl select{padding:8px 2px}
+#pos{width:100%;font-size:22px;font-variant-numeric:tabular-nums}
+#show.low #ctl{left:0;right:0;bottom:8px;width:auto;justify-content:center;gap:4px;flex-wrap:nowrap}
+#show.low #ctl button,#show.low #ctl select{width:42px}
+#show.low #pos{width:auto;min-width:4em;font-size:16px;text-align:center}
 #paper{display:none}
 @media print{
  @page{size:A4 portrait;margin:10mm}
@@ -57,6 +58,8 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
  #paper{display:block}
  .sheet{display:grid;grid-template-columns:1fr 1fr;align-content:start;justify-items:center;gap:6mm 0;height:272mm;break-after:page;overflow:hidden}
  .sheet:last-child{break-after:auto}
+ .p2{grid-template-columns:1fr}
+ .p2 div{width:122mm!important}
  .sheet div{width:76mm;text-align:center;font-size:10pt;line-height:1.25}
 }
 </style>
@@ -70,7 +73,7 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
   <div id="omit" hidden></div>
   <input type="password" id="key" aria-label="4" autocomplete="new-password" autocapitalize="off" spellcheck="false">
   <input type="password" id="key2" aria-label="5" autocomplete="new-password" autocapitalize="off" spellcheck="false">
-  <div class="row"><select id="d" aria-label="6"><option value="300">1</option><option value="450" selected>2</option><option value="900">3</option></select><input type="checkbox" id="x" aria-label="17"><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
+  <div class="row"><select id="d" aria-label="6"><option value="776">1</option><option value="1612">2</option><option value="2936" selected>3</option></select><input type="checkbox" id="x" aria-label="17"><button id="go" aria-label="7"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span id="n" role="status"></span></div>
 </form>
 <section id="res" hidden>
   <div class="row">
@@ -81,14 +84,16 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
   <div id="grid"></div>
 </section>
 </main>
-<dialog id="show" aria-label="11">
-  <div id="stage"></div>
-  <div id="ctl" class="row">
-    <button type="button" id="s-prev" aria-label="12"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pos"></span><button type="button" id="s-next" aria-label="13"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<div id="show" hidden>
+  <canvas id="cv"></canvas>
+  <div id="ctl">
+    <span id="pos"></span>
     <button type="button" id="s-play" aria-label="14"><svg class="i" viewBox="0 0 24 24"><path id="s-icon" d="M7 4l13 8-13 8z"/></svg></button>
+    <select id="s-sec" aria-label="19"><option value="500">0.5</option><option value="1000">1</option><option value="2000" selected>2</option><option value="4000">4</option></select>
+    <button type="button" id="s-prev" aria-label="12"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="s-next" aria-label="13"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button type="button" id="s-png" aria-label="15"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" id="s-x" aria-label="16"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-</dialog>
+</div>
 <div id="paper"></div>
 <script>
 //---------------------------------------------------------------------
@@ -2390,26 +2395,259 @@ var qrcode = function() {
 }));
 
 </script>
+<script id="cm">
+// cm 1
+(function (root) {
+  'use strict';
+  const N = 9, IN = 2 * N + 3;
+
+  // Basic arithmetic only: every IEEE-754 engine builds identical tables.
+  function tables() {
+    const exp = x => {
+      let k = 0;
+      while (x > 0.5 || x < -0.5) { x /= 2; k++; }
+      let s = 1, t = 1;
+      for (let i = 1; i < 20; i++) { t = t * x / i; s += t; }
+      while (k--) s *= s;
+      return s;
+    };
+    const ln = x => {
+      let k = 0;
+      while (x > 1.5) { x /= 2; k++; }
+      while (x < 0.75) { x *= 2; k--; }
+      const y = (x - 1) / (x + 1);
+      let s = 0, t = y;
+      for (let i = 1; i < 60; i += 2) { s += t / i; t = t * y * y; }
+      return 2 * s + k * 0.6931471805599453;
+    };
+    const st = new Float64Array(4096), sq = new Float64Array(4097);
+    for (let i = 0; i < 4096; i++) { const p = (i + 0.5) / 4096; st[i] = ln(p / (1 - p)); }
+    for (let i = 0; i <= 4096; i++) sq[i] = 1 / (1 + exp(-(i - 2048) / 170));
+    return { st, sq };
+  }
+  let T = null;
+
+  const hash = (a, b) => {
+    let v = Math.imul(a, 0x2F0B4C47) ^ Math.imul(b + 0x3C6EF372, 0x5BD1E995);
+    v ^= v >>> 15;
+    return Math.imul(v, 0x9E3779B1);
+  };
+
+  function model(n) {
+    T = T || tables();
+    const { st, sq } = T;
+    let bits = 16;
+    while (bits < 21 && (1 << bits) < n * 8) bits++;
+    const MASK = (1 << bits) - 1;
+    const P = [], C = [], H = [];
+    for (let i = 0; i < N; i++) {
+      P.push(new Uint16Array(1 << bits).fill(32768));
+      C.push(new Uint8Array(1 << bits));
+      H.push(new Uint8Array(1 << bits).fill(1));
+    }
+    const Q = new Float64Array(N * 256).fill(0.5), QN = new Uint8Array(N * 256);
+    for (let j = 2; j < 256; j++) {
+      let a = 0.4, b = 0.4;
+      for (let k = 30 - Math.clz32(j); k >= 0; k--) {
+        if (j >> k & 1) { a++; b *= 0.6; } else { b++; a *= 0.6; }
+      }
+      for (let i = 0; i < N; i++) Q[i * 256 + j] = a / (a + b);
+    }
+    const rate = new Float64Array(256), conf = new Float64Array(256).fill(1);
+    for (let i = 0; i < 256; i++) rate[i] = 1 / (i + 1.3);
+    conf[0] = 0; conf[1] = 0.8; conf[2] = 0.9;
+    const x = new Float64Array(IN), w1 = new Float64Array(256 * IN).fill(0.13), w2 = new Float64Array(1280 * IN).fill(0.13);
+    const idx = new Int32Array(N), h = new Int32Array(N);
+    const buf = new Uint8Array(n), HT = new Int32Array(1 << 20), mp = new Uint16Array(64).fill(49152);
+    const squash = v => {
+      if (v > 11.99) v = 11.99;
+      if (v < -11.99) v = -11.99;
+      const t = v * 170 + 2048, i = t | 0;
+      return sq[i] + (sq[i + 1] - sq[i]) * (t - i);
+    };
+    const a1 = new Float64Array(256 * 33), a2 = new Float64Array(65536 * 33);
+    for (let j = 0; j < 33; j++) {
+      const v = squash((j - 16) / 2);
+      for (let c = j; c < a1.length; c += 33) a1[c] = v;
+      for (let c = j; c < a2.length; c += 33) a2[c] = v;
+    }
+    let pos = 0, c0 = 1, c4 = 0, c8 = 0, word = 0, prev = 0, line = 0, above = 0, indent = 0;
+    let mptr = 0, mlen = 0, mbit = -1, mctx = 0;
+    let s1 = 0, s2 = 0, p1 = 0.5, p2 = 0.5, i1 = 0, i2 = 0, fr = 0, lr = 0.02;
+
+    function contexts() {
+      const c1 = c4 & 255, col = pos - line;
+      h[2] = hash(c4 & 0xffff, 2);
+      h[3] = hash(c4 & 0xffffff, 3);
+      h[4] = hash(c4, 4);
+      h[5] = hash(c4, hash(c8 & 0xffff, 5));
+      h[6] = hash(word, hash(c1, 6));
+      h[7] = hash(word, hash(prev, 7));
+      h[8] = hash(indent, hash(col < 255 && above + col < pos ? buf[above + col] | c1 << 8 : c1, 8));
+    }
+
+    function predict() {
+      const cx = Math.imul(c0, 0x9E3779B1);
+      for (let i = 0; i < N; i++) {
+        let k;
+        if (i === 0) k = c0;
+        else if (i === 1) k = (c4 & 255) << 8 | c0;
+        else { k = h[i] + cx | 0; k ^= k >>> 13; k = Math.imul(k, 0x5BD1E995); k = (k ^ k >>> 15) & MASK; }
+        idx[i] = k;
+        const c = C[i][k];
+        x[i] = st[P[i][k] >> 4] * conf[c];
+        const q = Q[i * 256 + H[i][k]] * 4096 | 0;
+        x[N + i] = c ? st[q > 4095 ? 4095 : q] : 0;
+      }
+      mbit = -1; x[2 * N] = 0; x[2 * N + 1] = 0; x[2 * N + 2] = 0.3;
+      if (mlen > 0) {
+        const e = buf[mptr] | 256, nb = 31 - Math.clz32(c0);
+        if (e >> 8 - nb === c0) {
+          mbit = e >> 7 - nb & 1;
+          mctx = mlen > 31 ? 31 + Math.min(32, mlen - 31 >> 3) : mlen;
+          const s = st[mp[mctx] >> 4];
+          x[2 * N] = mbit ? s : -s;
+          x[2 * N + 1] = (mbit ? 1 : -1) * Math.min(mlen, 32) / 16;
+        } else mlen = 0;
+      }
+      s1 = c0 * IN;
+      s2 = ((mbit < 0 ? 0 : mlen < 8 ? 1 : mlen < 16 ? 2 : mlen < 32 ? 3 : 4) * 256 + (c4 & 255)) * IN;
+      let d1 = 0, d2 = 0;
+      for (let i = 0; i < IN; i++) { d1 += x[i] * w1[s1 + i]; d2 += x[i] * w2[s2 + i]; }
+      p1 = squash(d1); p2 = squash(d2);
+      let d = (d1 + d2) / 2;
+      const p = squash(d);
+      if (d > 7.99) d = 7.99;
+      if (d < -7.99) d = -7.99;
+      const t = d * 2 + 16, j = t | 0;
+      fr = t - j;
+      i1 = c0 * 33 + j;
+      i2 = ((hash(c4 & 0xffff, 77) >>> 8 ^ c0) & 65535) * 33 + j;
+      const q1 = a1[i1] * (1 - fr) + a1[i1 + 1] * fr, q2 = a2[i2] * (1 - fr) + a2[i2 + 1] * fr;
+      const r = Math.floor((p + q1 + 2 * q2) / 4 * 65536);
+      return r < 1 ? 1 : r > 65535 ? 65535 : r;
+    }
+
+    function update(y) {
+      if (lr > 0.005) lr *= 0.99997;
+      const e1 = (y - p1) * lr, e2 = (y - p2) * lr, t = y * 65535;
+      for (let i = 0; i < IN; i++) { w1[s1 + i] += e1 * x[i]; w2[s2 + i] += e2 * x[i]; }
+      for (let i = 0; i < N; i++) {
+        const k = idx[i], c = C[i][k], p = P[i][k], s = H[i][k], z = i * 256 + s;
+        P[i][k] = p + (t - p) * rate[c];
+        if (c < 250) C[i][k] = c + 1;
+        Q[z] += (y - Q[z]) * (QN[z] < 60 ? 1 / (QN[z] + 6) : 0.008);
+        if (QN[z] < 60) QN[z]++;
+        H[i][k] = s > 127 ? (s & 63 | 64) << 1 | y : s << 1 | y;
+      }
+      if (mbit >= 0) {
+        const q = mp[mctx];
+        mp[mctx] = q + ((mbit === y ? 65535 : 0) - q) / 64;
+        if (mbit !== y) mlen = 0;
+      }
+      a1[i1] += (y - a1[i1]) * 0.02 * (1 - fr); a1[i1 + 1] += (y - a1[i1 + 1]) * 0.02 * fr;
+      a2[i2] += (y - a2[i2]) * 0.02 * (1 - fr); a2[i2 + 1] += (y - a2[i2 + 1]) * 0.02 * fr;
+      c0 = c0 << 1 | y;
+      if (c0 < 256) return;
+      const c = c0 & 255, low = c | 32;
+      c0 = 1; buf[pos++] = c;
+      c8 = c8 << 8 | c4 >>> 24; c4 = c4 << 8 | c;
+      if (low >= 97 && low <= 122 || c >= 48 && c <= 57 || c === 95 || c > 127) word = hash(word, c);
+      else if (word) { prev = word; word = 0; }
+      if (c === 10) { above = line; line = pos; indent = 0; }
+      else if (c === 32 && pos - line === indent + 1) indent++;
+      if (mlen > 0) { mptr++; if (mlen < 400) mlen++; }
+      if (pos > 5) {
+        const k = hash(c4, c8 & 0xffff) >>> 12;
+        if (mlen === 0) {
+          mptr = HT[k];
+          if (mptr > 0) while (mlen < 32 && mptr > mlen && buf[mptr - mlen - 1] === buf[pos - mlen - 1]) mlen++;
+        }
+        HT[k] = pos;
+      }
+      contexts();
+    }
+    contexts();
+    return { predict, update };
+  }
+
+  function compress(data) {
+    const m = model(data.length), out = [];
+    let lo = 0, hi = 0xffffffff;
+    for (const c of data) for (let b = 7; b >= 0; b--) {
+      const y = c >> b & 1, mid = lo + Math.floor((hi - lo) * m.predict() / 65536);
+      if (y) hi = mid; else lo = mid + 1;
+      while (((lo ^ hi) & 0xff000000) === 0) { out.push(hi >>> 24); lo = lo << 8 >>> 0; hi = (hi << 8 | 255) >>> 0; }
+      m.update(y);
+    }
+    if (data.length) out.push(hi >>> 24);
+    return Uint8Array.from(out);
+  }
+
+  function decompress(z, n) {
+    const m = model(n), out = new Uint8Array(n);
+    let lo = 0, hi = 0xffffffff, at = 0, v = 0;
+    const next = () => at < z.length ? z[at++] : 0;
+    for (let i = 0; i < 4; i++) v = (v << 8 | next()) >>> 0;
+    for (let i = 0; i < n; i++) {
+      let c = 0;
+      for (let b = 0; b < 8; b++) {
+        const mid = lo + Math.floor((hi - lo) * m.predict() / 65536), y = v <= mid ? 1 : 0;
+        if (y) hi = mid; else lo = mid + 1;
+        while (((lo ^ hi) & 0xff000000) === 0) { lo = lo << 8 >>> 0; hi = (hi << 8 | 255) >>> 0; v = (v << 8 | next()) >>> 0; }
+        m.update(y);
+        c = c << 1 | y;
+      }
+      out[i] = c;
+    }
+    return out;
+  }
+
+  const api = { compress, decompress };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.CM = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script>
 <script>
 {
 'use strict';
 const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
-const MAGIC='MIMIR1', ITER=600000, SALT=16, IV=12, TAG=16;
-const MAX_CODES=1000, MAX_FILE=20*1024*1024, QUIET=4, ECC='M';
+const MAGIC=[0xB2,0x4D], HEAD=16, ITER=600000, SALT=16, IV=12, TAG=16;
+const MAX_CODES=1000, MAX_FILE=20*1024*1024, QUIET=4, ECC='L', CM_MAX=2*1024*1024;
 
 const join=parts=>{const o=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let i=0;for(const p of parts){o.set(p,i);i+=p.length}return o};
 const pipe=async(bytes,stream)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
-const b64=u=>{let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const u32=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255], u16=n=>[n>>8,n&255];
 
-async function pack(name,data){
-  const n=enc.encode(name), len=new Uint8Array(4);
-  new DataView(len.buffer).setUint32(0,n.length);
-  return pipe(join([len,n,data]),new CompressionStream('gzip'));
+let job=null;
+function squeeze(raw){
+  job?.stop();
+  let gotZ,gotCheck,w,url;
+  const z=new Promise(r=>{gotZ=r}),check=new Promise(r=>{gotCheck=r});
+  const end=()=>{w?.terminate();if(url)URL.revokeObjectURL(url);if(job===me)job=null};
+  const here=()=>{end();setTimeout(()=>{const c=CM.compress(raw);gotZ(c);gotCheck(same(CM.decompress(c,raw.length),raw))})};
+  const me=job={stop(){end();gotZ(null);gotCheck(null)}};
+  try{
+    url=URL.createObjectURL(new Blob([$('cm').textContent,'\nonmessage=e=>{const a=e.data,z=CM.compress(a);postMessage(z);const b=CM.decompress(z,a.length);postMessage(a.every((v,i)=>v===b[i]))}'],{type:'text/javascript'}));
+    w=new Worker(url);
+    w.onmessage=e=>{if(typeof e.data==='boolean'){end();gotCheck(e.data)}else gotZ(e.data)};
+    w.onerror=e=>{e.preventDefault();here()};
+    w.postMessage(raw);
+  }catch{here()}
+  return {z,check};
 }
-async function unpack(gz){
-  const p=await pipe(gz,new DecompressionStream('gzip')), n=new DataView(p.buffer).getUint32(0);
-  return {name:dec.decode(p.subarray(4,4+n)),data:p.subarray(4+n)};
+async function pack(name,data){
+  const n=enc.encode(name),raw=join([u32(n.length),n,data]);
+  let how=0,body=raw,check=true;
+  const zip=await pipe(raw,new CompressionStream('gzip'));
+  if(zip.length<body.length){how=2;body=zip}
+  if(raw.length<=CM_MAX){
+    const c=squeeze(raw),z=await c.z;
+    if(!z)return null;
+    if(z.length<body.length){how=1;body=z;check=c.check}
+  }
+  return {z:join([[how],u32(raw.length),body]),check};
 }
 async function derive(text,salt){
   const k=await crypto.subtle.importKey('raw',enc.encode(text),'PBKDF2',false,['deriveKey']);
@@ -2424,38 +2662,38 @@ async function open(blob,text){
   const key=await derive(text,blob.subarray(0,SALT));
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(SALT,SALT+IV)},key,blob.subarray(SALT+IV)));
 }
-function split(blob,size){
-  const set=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  const total=Math.ceil(blob.length/size);
-  return {set,texts:Array.from({length:total},(_,i)=>[MAGIC,set,i+1,total,b64(blob.subarray(i*size,(i+1)*size))].join('|'))};
+function split(blob,cap,m,k){
+  const size=2*Math.ceil(blob.length/k/2),set=crypto.getRandomValues(new Uint8Array(4)),pad=new Uint8Array(k*size);
+  pad.set(blob);
+  const parts=[...Array.from({length:k},(_,i)=>pad.subarray(i*size,(i+1)*size)),...spare(pad,size,k,m)];
+  return {set:[...set].map(b=>b.toString(16).padStart(2,'0')).join(''),codes:parts.map((p,i)=>join([MAGIC,set,u16(i),u16(k),u16(m),u32(blob.length),p]))};
 }
 const extra=k=>$('x').checked?Math.ceil(k/10):0;
-function spare(blob,size,set,m){
+function spare(pad,size,k,m){
   if(!m)return [];
-  const k=Math.ceil(blob.length/size),w=size/2,exp=new Uint16Array(131070),log=new Uint16Array(65536);
+  const w=size/2,exp=new Uint16Array(131070),log=new Uint16Array(65536);
   for(let i=0,v=1;i<65535;i++){exp[i]=exp[i+65535]=v;log[v]=i;v<<=1;if(v&65536)v^=0x1100B}
-  const pad=new Uint8Array(k*size);pad.set(blob);
   const src=new DataView(pad.buffer),word=new Uint16Array(k*w);
   for(let i=0;i<word.length;i++)word[i]=src.getUint16(i*2);
   return Array.from({length:m},(_,j)=>{
     const sum=new Uint16Array(w);
     for(let i=0;i<k;i++){const c=65535-log[(32768+j)^i];for(let t=0,o=i*w;t<w;t++){const v=word[o+t];if(v)sum[t]^=exp[c+log[v]]}}
     const out=new DataView(new ArrayBuffer(size));sum.forEach((v,t)=>out.setUint16(t*2,v));
-    return [MAGIC+'P',set,j+1,m,k,blob.length,b64(new Uint8Array(out.buffer))].join('|');
+    return new Uint8Array(out.buffer);
   });
 }
-const merge=texts=>join(texts.map(t=>unb64(t.split('|')[4])));
+const merge=(codes,k)=>join(codes.slice(0,k).map(c=>c.subarray(HEAD))).subarray(0,new DataView(codes[0].buffer).getUint32(12));
 const count=gz=>Math.ceil((gz+SALT+IV+TAG)/size());
 
-function matrix(text){
-  const q=qrcode(0,ECC);q.addData(text,'Byte');q.make();
+function matrix(code){
+  const q=qrcode(0,ECC);q.addData(String.fromCharCode(...code),'Byte');q.make();
   const n=q.getModuleCount();let d='';
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x)){let w=1;while(x+w<n&&q.isDark(y,x+w))w++;d+=`M${x} ${y}h${w}v1h-${w}z`;x+=w}
   return {n,d};
 }
 const svg=c=>`<svg class="qr" viewBox="${-QUIET} ${-QUIET} ${c.n+2*QUIET} ${c.n+2*QUIET}" shape-rendering="crispEdges"><path d="${c.d}"/></svg>`;
 function png(c){
-  const k=8,s=(c.n+2*QUIET)*k,cv=document.createElement('canvas');cv.width=cv.height=s;
+  const k=6,s=(c.n+2*QUIET)*k,cv=document.createElement('canvas');cv.width=cv.height=s;
   const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,s,s);
   g.setTransform(k,0,0,k,QUIET*k,QUIET*k);g.fillStyle='#000';g.fill(new Path2D(c.d));
   return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error()),'image/png'));
@@ -2482,7 +2720,7 @@ function zip(files,t=new Date(),note=''){
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
 
-let file=null, tree=null, load=0, loading=false, dead=false, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
+let typed=null, ready=null, file=null, tree=null, load=0, loading=false, dead=false, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
 const size=()=>+$('d').value;
 const tick=()=>new Promise(r=>setTimeout(r));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -2493,15 +2731,21 @@ const pngName=i=>{const k=res.total,m=res.codes.length-k,f=(a,b)=>`${String(a).p
 const sum=k=>extra(k)?`${k}+${extra(k)}`:k;
 function source(){
   if(file)return file;
-  const v=$('text').value;return v?{name:'document.txt',data:enc.encode(v)}:null;
+  const v=$('text').value;
+  if(!v)return null;
+  if(typed?.v!==v)typed={v,name:'document.txt',data:enc.encode(v)};
+  return typed;
 }
 function paint(){
   const n=gz?count(gz.length):0;
   $('n').textContent=n?sum(n):'';bad('n',n+extra(n)>MAX_CODES);
 }
 async function estimate(){
-  const id=++ticket,s=source(),z=s?await pack(s.name,s.data):null;
-  if(id===ticket){gz=z;if(!busy)paint()}
+  const id=++ticket,s=source();
+  gz=null;if(!busy){$('n').textContent=s?'…':'';bad('n',false)}
+  if(!s){job?.stop();ready=null;return}
+  const p=pack(s.name,s.data);ready={s,p};
+  try{const r=await p;if(id===ticket&&r){gz=r.z;if(!busy)paint()}}catch{if(id===ticket&&!busy)fail()}
 }
 const gate=()=>{$('go').disabled=busy||loading||dead};
 const stale=()=>$('grid').classList.add('old');
@@ -2605,16 +2849,22 @@ async function generate(){
   if(key!==$('key2').value)return $('key2').focus();
   busy=true;gate();
   try{
-    const z=await pack(s.name,s.data),total=Math.ceil((z.length+SALT+IV+TAG)/chunk),more=extra(total),all=total+more,shown=sum(total);
+    clearTimeout(wait);if(ready?.s!==s)estimate();
+    $('n').textContent='…';bad('n',false);await tick();
+    const packed=await ready.p;if(!packed)return paint();
+    const z=packed.z;
+    const total=Math.ceil((z.length+SALT+IV+TAG)/chunk),more=extra(total),all=total+more,shown=sum(total);
     $('n').textContent=shown;bad('n',all>MAX_CODES);
     if(all>MAX_CODES)return;
     await tick();
-    const blob=await seal(z,key),{set,texts}=split(blob,chunk),back=await unpack(await open(merge(texts),key));
-    if(back.name!==s.name||!same(back.data,s.data))throw 0;
-    texts.push(...spare(blob,chunk,set,more));
+    const good=await packed.check;
+    if(good===null)return paint();
+    if(!good)throw 0;
+    const made=split(await seal(z,key),chunk,more,total),back=await open(merge(made.codes,total),key);
+    if(!same(back,z))throw 0;
     const codes=[];
-    for(let i=0;i<all;i++){codes.push(matrix(texts[i]));if(i%4===3){$('n').textContent=`${i+1}/${all}`;await tick()}}
-    res={set,codes,total};
+    for(let i=0;i<all;i++){codes.push(matrix(made.codes[i]));if(i%4===3){$('n').textContent=`${i+1}/${all}`;await tick()}}
+    res={set:made.set,codes,total,per:chunk>2000?2:6};
     $('grid').innerHTML=codes.map((c,i)=>`<button type="button" data-i="${i}">${svg(c)}<span>${label(i)}</span></button>`).join('');
     $('grid').classList.toggle('old',source()!==s&&!(source()&&same(source().data,s.data))||$('key').value!==key||size()!==chunk||$('x').checked!==plus);
     $('res').hidden=false;$('n').textContent=shown;
@@ -2623,7 +2873,8 @@ async function generate(){
 }
 function layout(){
   const p=$('paper'),n=res?res.codes.length:0;let h='';
-  for(let i=0;i<n;i+=6)h+='<div class="sheet">'+res.codes.slice(i,i+6).map((q,j)=>`<div>${svg(q)}${label(i+j)} ${res.set}</div>`).join('')+'</div>';
+  const per=res?.per;
+  for(let i=0;i<n;i+=per)h+=`<div class="sheet p${per}">`+res.codes.slice(i,i+per).map((q,j)=>`<div>${svg(q)}${label(i+j)} ${res.set}</div>`).join('')+'</div>';
   p.innerHTML=h;
 }
 async function zipAll(){
@@ -2634,9 +2885,27 @@ async function zipAll(){
     save(zip(files),`${r.set}.zip`);
   }catch{fail()}finally{b.disabled=false}
 }
-function go(i){const n=res.codes.length;cur=(i+n)%n;$('stage').innerHTML=svg(res.codes[cur]);$('pos').textContent=label(cur)}
-function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),2000):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
-async function show(i){go(i);$('show').showModal();try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+function draw(){
+  const c=res.codes[cur],r=devicePixelRatio,n=c.n+2*QUIET,W=innerWidth,H=innerHeight,low=W-H<240;
+  $('show').classList.toggle('low',low);
+  const k=Math.max(1,Math.floor(Math.min(W,low?H-64:H)*r/n)),s=n*k,cv=$('cv'),g=(cv.width=cv.height=s,cv.getContext('2d'));
+  g.fillStyle='#fff';g.fillRect(0,0,s,s);g.setTransform(k,0,0,k,QUIET*k,QUIET*k);g.fillStyle='#000';g.fill(new Path2D(c.d));
+  cv.style.width=cv.style.height=s/r+'px';
+  cv.style.left=Math.max(0,Math.floor((W*r-s)/2))/r+'px';cv.style.top=Math.max(0,Math.floor(((low?H-64:H)*r-s)/2))/r+'px';
+  $('pos').textContent=label(cur);
+}
+function go(i){const n=res.codes.length;cur=(i+n)%n;draw()}
+function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),+$('s-sec').value):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
+async function show(i){
+  cur=i;$('show').hidden=false;draw();$('s-play').focus();
+  try{await document.documentElement.requestFullscreen()}catch{}
+  try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  if($('show').hidden)hide();
+}
+function hide(){
+  play(false);$('show').hidden=true;lock?.release().catch(()=>{});lock=null;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
 
 $('add').onclick=()=>$('file').click();$('del').onclick=()=>{drop();put(null)};$('addd').onclick=()=>$('dir').click();
 $('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
@@ -2652,7 +2921,7 @@ addEventListener('drop',e=>{e.preventDefault();$('text').classList.remove('over'
 });
 let wait;$('text').oninput=()=>{bad('text',false);stale();clearTimeout(wait);wait=setTimeout(estimate,250)};
 $('key').oninput=()=>{bad('key',false);stale()};$('key2').oninput=()=>bad('key2',false);
-$('d').onchange=$('x').onchange=()=>{stale();paint()};
+$('d').onchange=$('x').onchange=()=>{stale();if(gz)paint()};
 $('form').onsubmit=e=>{e.preventDefault();generate()};
 $('b-print').onclick=()=>{layout();window.print()};
 addEventListener('beforeprint',layout);
@@ -2661,9 +2930,17 @@ $('grid').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)
 $('s-prev').onclick=()=>{play(false);go(cur-1)};$('s-next').onclick=()=>{play(false);go(cur+1)};
 $('s-play').onclick=()=>play(!timer);
 $('s-png').onclick=async()=>{const i=cur;save(await png(res.codes[i]),pngName(i))};
-$('s-x').onclick=()=>$('show').close();
-$('show').onclose=()=>{play(false);lock?.release();lock=null};
-$('show').onkeydown=e=>{if(e.key==='ArrowRight')$('s-next').click();if(e.key==='ArrowLeft')$('s-prev').click()};
+$('s-x').onclick=hide;
+$('s-sec').onchange=()=>{if(timer)play(true)};
+addEventListener('resize',()=>{if(!$('show').hidden)draw()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!$('show').hidden)hide()});
+addEventListener('keydown',e=>{
+  if($('show').hidden||e.target.id==='s-sec')return;
+  if(e.key===' '){e.preventDefault();play(!timer)}
+  if(e.key==='ArrowRight')$('s-next').click();
+  if(e.key==='ArrowLeft')$('s-prev').click();
+  if(e.key==='Escape')hide();
+});
 if(!globalThis.crypto?.subtle||!globalThis.CompressionStream){dead=true;gate();fail()}
 }
 </script>
