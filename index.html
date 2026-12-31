@@ -49,6 +49,9 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
 #show.low #ctl{left:0;right:0;bottom:8px;width:auto;justify-content:center;gap:4px;flex-wrap:nowrap}
 #show.low #ctl button,#show.low #ctl select{width:42px}
 #show.low #pos{width:auto;min-width:4em;font-size:16px;text-align:center}
+#show.low #ctl #s-sec{width:54px;padding:8px 2px}
+#show.win{border:1px solid #999;border-radius:8px;box-shadow:0 8px 40px #0006}
+@media(max-width:420px){#show.low #ctl button,#show.low #ctl select{width:36px;padding:6px}#show.low #ctl #s-sec{width:44px;font-size:13px;padding:2px 0}#show.low #pos{min-width:3em}}
 #paper{display:none}
 @media print{
  @page{size:A4 portrait;margin:10mm}
@@ -79,7 +82,8 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
   <div class="row">
     <button type="button" id="b-print" aria-label="8"><svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 18H4V9h16v9h-3M7 14h10v7H7z"/></svg></button>
     <button type="button" id="b-zip" aria-label="9"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
-    <button type="button" id="b-show" aria-label="10"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button type="button" id="b-win" aria-label="20"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg></button>
+    <button type="button" id="b-show" aria-label="10"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M10 9l5 3-5 3z"/></svg></button>
   </div>
   <div id="grid"></div>
 </section>
@@ -91,6 +95,7 @@ svg.qr{display:block;width:100%;height:auto;background:#fff}
     <button type="button" id="s-play" aria-label="14"><svg class="i" viewBox="0 0 24 24"><path id="s-icon" d="M7 4l13 8-13 8z"/></svg></button>
     <select id="s-sec" aria-label="19"><option value="500">0.5</option><option value="1000">1</option><option value="2000" selected>2</option><option value="4000">4</option></select>
     <button type="button" id="s-prev" aria-label="12"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="s-next" aria-label="13"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" id="s-size" aria-label="21"><svg class="i" viewBox="0 0 24 24"><path id="s-frame" d="M7 7h10v10H7z"/></svg></button>
     <button type="button" id="s-png" aria-label="15"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" id="s-x" aria-label="16"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </div>
@@ -2720,7 +2725,7 @@ function zip(files,t=new Date(),note=''){
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
 
-let typed=null, ready=null, file=null, tree=null, load=0, loading=false, dead=false, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, lock=null;
+let typed=null, ready=null, file=null, tree=null, load=0, loading=false, dead=false, gz=null, res=null, busy=false, ticket=0, cur=0, timer=0, full=true, lock=null;
 const size=()=>+$('d').value;
 const tick=()=>new Promise(r=>setTimeout(r));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -2886,19 +2891,30 @@ async function zipAll(){
   }catch{fail()}finally{b.disabled=false}
 }
 function draw(){
-  const c=res.codes[cur],r=devicePixelRatio,n=c.n+2*QUIET,W=innerWidth,H=innerHeight,low=W-H<240;
-  $('show').classList.toggle('low',low);
-  const k=Math.max(1,Math.floor(Math.min(W,low?H-64:H)*r/n)),s=n*k,cv=$('cv'),g=(cv.width=cv.height=s,cv.getContext('2d'));
+  const c=res.codes[cur],r=devicePixelRatio,n=c.n+2*QUIET,box=$('show'),b=box.style,BAR=64;
+  let W=innerWidth,H=innerHeight;
+  const low=!full||W-H<240,fit=(w,h)=>Math.max(1,Math.floor(Math.min(w,h)*r/n)),k=full?fit(W,low?H-BAR:H):fit(Math.min(W-34,560),Math.min(H-BAR-34,560)),s=n*k;
+  box.classList.toggle('low',low);box.classList.toggle('win',!full);
+  if(full)b.inset=b.width=b.height='';
+  else{
+    const w=Math.min(W-8,Math.max(s/r+32,440)),h=s/r+BAR+16;
+    b.inset='auto';b.left=Math.floor((W-w)/2)+'px';b.top=Math.max(0,Math.floor((H-h)/2))+'px';b.width=w+'px';b.height=h+'px';W=w-2;H=h-2;
+  }
+  const cv=$('cv'),g=(cv.width=cv.height=s,cv.getContext('2d'));
   g.fillStyle='#fff';g.fillRect(0,0,s,s);g.setTransform(k,0,0,k,QUIET*k,QUIET*k);g.fillStyle='#000';g.fill(new Path2D(c.d));
   cv.style.width=cv.style.height=s/r+'px';
-  cv.style.left=Math.max(0,Math.floor((W*r-s)/2))/r+'px';cv.style.top=Math.max(0,Math.floor(((low?H-64:H)*r-s)/2))/r+'px';
-  $('pos').textContent=label(cur);
+  cv.style.left=Math.max(0,Math.floor((W*r-s)/2))/r+'px';cv.style.top=Math.max(0,Math.floor(((low?H-BAR:H)*r-s)/2))/r+'px';
+  $('pos').textContent=label(cur);$('s-frame').setAttribute('d',full?'M7 7h10v10H7z':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5');
 }
 function go(i){const n=res.codes.length;cur=(i+n)%n;draw()}
 function play(on){clearInterval(timer);timer=on?setInterval(()=>go(cur+1),+$('s-sec').value):0;$('s-icon').setAttribute('d',on?'M8 5v14M16 5v14':'M7 4l13 8-13 8z')}
-async function show(i){
-  cur=i;$('show').hidden=false;draw();$('s-play').focus();
-  try{await document.documentElement.requestFullscreen()}catch{}
+async function resize(on){
+  full=on;draw();
+  try{if(on)await document.documentElement.requestFullscreen();else if(document.fullscreenElement)await document.exitFullscreen()}catch{}
+  if($('show').hidden&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+async function show(i,on=full){
+  cur=i;$('show').hidden=false;resize(on);$('s-play').focus();
   try{lock=await navigator.wakeLock?.request('screen')}catch{}
   if($('show').hidden)hide();
 }
@@ -2925,7 +2941,8 @@ $('d').onchange=$('x').onchange=()=>{stale();if(gz)paint()};
 $('form').onsubmit=e=>{e.preventDefault();generate()};
 $('b-print').onclick=()=>{layout();window.print()};
 addEventListener('beforeprint',layout);
-$('b-zip').onclick=zipAll;$('b-show').onclick=()=>show(0);
+$('b-zip').onclick=zipAll;$('b-show').onclick=()=>show(0,true);$('b-win').onclick=()=>show(0,false);
+$('s-size').onclick=()=>resize(!full);
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
 $('s-prev').onclick=()=>{play(false);go(cur-1)};$('s-next').onclick=()=>{play(false);go(cur+1)};
 $('s-play').onclick=()=>play(!timer);
@@ -2933,7 +2950,7 @@ $('s-png').onclick=async()=>{const i=cur;save(await png(res.codes[i]),pngName(i)
 $('s-x').onclick=hide;
 $('s-sec').onchange=()=>{if(timer)play(true)};
 addEventListener('resize',()=>{if(!$('show').hidden)draw()});
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!$('show').hidden)hide()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full&&!$('show').hidden)hide()});
 addEventListener('keydown',e=>{
   if($('show').hidden||e.target.id==='s-sec')return;
   if(e.key===' '){e.preventDefault();play(!timer)}
